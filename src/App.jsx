@@ -236,9 +236,6 @@ function PainelScreen({ sessao, onSair }) {
     }
   }
 
-  const ativos = tickets.filter((t) => t.status !== "Retirado");
-  const concluidos = tickets.filter((t) => t.status === "Retirado");
-
   return (
     <div className="screen">
       <header className="painel-header">
@@ -265,32 +262,40 @@ function PainelScreen({ sessao, onSair }) {
         </div>
       )}
 
-      <p className="section-label">Em andamento ({ativos.length})</p>
-      <div className="ticket-list">
-        {carregando && <p className="empty-note">Carregando pedidos...</p>}
-        {!carregando && ativos.length === 0 && (
-          <p className="empty-note">Nenhum pedido pendente no momento.</p>
-        )}
-        {ativos.map((t) => (
-          <TicketCard
-            key={t.id}
-            ticket={t}
-            accent={sessao.lojaAccent}
-            notificando={!!notificando[t.id]}
-            onAvancar={() => avancar(t)}
-          />
-        ))}
-      </div>
+      {carregando && <p className="empty-note">Carregando pedidos...</p>}
 
-      {concluidos.length > 0 && (
-        <>
-          <p className="section-label">Concluídos ({concluidos.length})</p>
-          <div className="ticket-list muted">
-            {concluidos.map((t) => (
-              <TicketCard key={t.id} ticket={t} accent="#D8D2C4" notificando={false} onAvancar={null} />
-            ))}
-          </div>
-        </>
+      {!carregando && (
+        <div className="kanban-board">
+          {STATUS_FLOW.map((status) => {
+            const ticketsDaColuna = tickets.filter((t) => t.status === status);
+            const conf = STATUS_CONF[status];
+            const Icon = conf.icon;
+            return (
+              <div className="kanban-column" key={status}>
+                <div className="kanban-column-header">
+                  <span className="kanban-column-title" style={{ color: conf.color }}>
+                    <Icon size={15} /> {status}
+                  </span>
+                  <span className="kanban-column-count">{ticketsDaColuna.length}</span>
+                </div>
+                <div className="kanban-column-cards">
+                  {ticketsDaColuna.length === 0 && (
+                    <p className="empty-note small">Nenhum pedido aqui.</p>
+                  )}
+                  {ticketsDaColuna.map((t) => (
+                    <TicketCard
+                      key={t.id}
+                      ticket={t}
+                      accent={status === "Retirado" ? "#D8D2C4" : sessao.lojaAccent}
+                      notificando={!!notificando[t.id]}
+                      onAvancar={status === "Retirado" ? null : () => avancar(t)}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
   );
@@ -397,8 +402,15 @@ const css = `
 
   .section-label { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#8A8378; font-weight:700; margin:6px 0 10px; }
 
-  .ticket-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:14px; margin-bottom:20px; }
-  .ticket-list.muted { opacity:.65; }
+  .kanban-board { display:flex; gap:16px; overflow-x:auto; padding-bottom:10px; align-items:flex-start; }
+  .kanban-column {
+    flex: 1 1 260px; min-width:260px; max-width:320px; background:#EFE9DD; border-radius:16px;
+    padding:12px; display:flex; flex-direction:column; gap:10px; max-height: calc(100vh - 170px);
+  }
+  .kanban-column-header { display:flex; justify-content:space-between; align-items:center; padding:2px 4px; }
+  .kanban-column-title { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; }
+  .kanban-column-count { background:#fff; border-radius:999px; font-size:12px; font-weight:700; color:var(--char); padding:2px 9px; }
+  .kanban-column-cards { display:flex; flex-direction:column; gap:10px; overflow-y:auto; padding:2px; }
   .ticket { background:#fff; border-radius:16px; border:1px solid var(--line); border-left:6px solid var(--mango); padding:14px 16px; }
   .ticket-header { display:flex; justify-content:space-between; align-items:flex-start; }
   .ticket-header strong { font-size:15px; color:var(--ink); }
@@ -417,4 +429,5 @@ const css = `
   .primary-btn.full { width:100%; }
 
   .empty-note { color:#8A8378; font-size:13px; text-align:center; padding:20px 0; }
+  .empty-note.small { padding:10px 0; font-size:12px; }
 `;
